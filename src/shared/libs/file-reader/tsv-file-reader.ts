@@ -1,26 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { createReadStream } from 'node:fs';
+import { createInterface } from 'node:readline';
 import { FileReader } from './file-reader.interface.js';
 import { City, Good, Offer, OfferType, UserType } from '../../types/index.js';
 
 export class TSVFileReader implements FileReader {
-  private rawData = '';
-
   constructor(
     private readonly filename: string
   ) {}
-
-  private validateRawData(): void {
-    if (!this.rawData) {
-      throw new Error('File was not read');
-    }
-  }
-
-  private parseRawDataToOffers(): Offer[] {
-    return this.rawData
-      .split(/\r?\n/)
-      .filter((row) => row.trim().length > 0)
-      .map((line) => this.parseLineToOffer(line));
-  }
 
   private parseLineToOffer(line: string): Offer {
     const [
@@ -75,12 +61,19 @@ export class TSVFileReader implements FileReader {
     };
   }
 
-  public read(): void {
-    this.rawData = readFileSync(this.filename, { encoding: 'utf-8' });
-  }
+  public async *read(): AsyncGenerator<Offer> {
+    const input = createReadStream(this.filename, { encoding: 'utf8' });
+    const lines = createInterface({ input, crlfDelay: Infinity });
 
-  public toArray(): Offer[] {
-    this.validateRawData();
-    return this.parseRawDataToOffers();
+    try {
+      for await (const line of lines) {
+        if (line.trim()) {
+          yield this.parseLineToOffer(line);
+        }
+      }
+    } finally {
+      lines.close();
+      input.destroy();
+    }
   }
 }

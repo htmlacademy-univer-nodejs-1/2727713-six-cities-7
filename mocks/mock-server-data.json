@@ -1,0 +1,148 @@
+{
+  "offers": [
+    {
+      "id": 1,
+      "title": "Sunny studio near the Seine",
+      "description": "Walk to the river and return to a sunny reading nook above a quiet courtyard.",
+      "city": "Paris",
+      "location": {
+        "latitude": 48.85661,
+        "longitude": 2.351499
+      },
+      "images": [
+        "apartment-01.jpg",
+        "apartment-02.jpg",
+        "apartment-03.jpg",
+        "studio-01.jpg",
+        "room.jpg",
+        "studio-photos.jpg"
+      ],
+      "author": {
+        "name": "Camille",
+        "email": "camille@example.com",
+        "avatarPath": "avatar-angelina.jpg",
+        "type": "pro"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Old town courtyard apartment",
+      "description": "Stay near the cathedral in a bright apartment with a quiet inner garden.",
+      "city": "Cologne",
+      "location": {
+        "latitude": 50.938361,
+        "longitude": 6.959974
+      },
+      "images": [
+        "apartment-02.jpg",
+        "apartment-03.jpg",
+        "studio-01.jpg",
+        "room.jpg",
+        "studio-photos.jpg",
+        "apartment-01.jpg"
+      ],
+      "author": {
+        "name": "Lena",
+        "email": "lena@example.com",
+        "avatarPath": "avatar-max.jpg",
+        "type": "regular"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Garden flat near Grand Place",
+      "description": "Explore the old town on foot and enjoy breakfast on a private garden terrace.",
+      "city": "Brussels",
+      "location": {
+        "latitude": 50.846557,
+        "longitude": 4.351697
+      },
+      "images": [
+        "apartment-03.jpg",
+        "studio-01.jpg",
+        "room.jpg",
+        "studio-photos.jpg",
+        "apartment-01.jpg",
+        "apartment-02.jpg"
+      ],
+      "author": {
+        "name": "Jules",
+        "email": "jules@example.com",
+        "avatarPath": "avatar-angelina.jpg",
+        "type": "pro"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Canal house with a balcony",
+      "description": "Watch boats from the balcony of this light-filled home beside the canal.",
+      "city": "Amsterdam",
+      "location": {
+        "latitude": 52.370216,
+        "longitude": 4.895168
+      },
+      "images": [
+        "studio-01.jpg",
+        "room.jpg",
+        "studio-photos.jpg",
+        "apartment-01.jpg",
+        "apartment-02.jpg",
+        "apartment-03.jpg"
+      ],
+      "author": {
+        "name": "Max",
+        "email": "max@example.com",
+        "avatarPath": "avatar-max.jpg",
+        "type": "regular"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Harbour loft with a view",
+      "description": "A spacious loft with tall windows overlooking the harbour and the old warehouses.",
+      "city": "Hamburg",
+      "location": {
+        "latitude": 53.550341,
+        "longitude": 10.000654
+      },
+      "images": [
+        "room.jpg",
+        "studio-photos.jpg",
+        "apartment-01.jpg",
+        "apartment-02.jpg",
+        "apartment-03.jpg",
+        "studio-01.jpg"
+      ],
+      "author": {
+        "name": "Marta",
+        "email": "marta@example.com",
+        "avatarPath": "avatar-angelina.jpg",
+        "type": "pro"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Riverside guest apartment",
+      "description": "Enjoy a long riverside walk and an evening in the nearby neighbourhood cafes.",
+      "city": "Dusseldorf",
+      "location": {
+        "latitude": 51.225402,
+        "longitude": 6.776314
+      },
+      "images": [
+        "studio-photos.jpg",
+        "apartment-01.jpg",
+        "apartment-02.jpg",
+        "apartment-03.jpg",
+        "studio-01.jpg",
+        "room.jpg"
+      ],
+      "author": {
+        "name": "Felix",
+        "email": "felix@example.com",
+        "avatarPath": "avatar-max.jpg",
+        "type": "regular"
+      }
+    }
+  ]
+}
