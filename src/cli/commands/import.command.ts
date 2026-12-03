@@ -1,4 +1,4 @@
-import chalk from 'chalk';
+import { once } from 'node:events';
 import { Command } from './command.interface.js';
 import { TSVFileReader } from '../../shared/libs/file-reader/index.js';
 
@@ -7,27 +7,15 @@ export class ImportCommand implements Command {
     return '--import';
   }
 
-  public execute(...parameters: string[]): void {
-    const [filename] = parameters;
-
+  public async execute(filename: string): Promise<void> {
     if (!filename) {
-      console.error(chalk.red('Ошибка: укажите путь к TSV-файлу. Пример: --import ./mocks/mock-data.tsv'));
-      return;
+      throw new Error('Укажите путь к TSV-файлу. Пример: --import ./mocks/mock-data.tsv');
     }
 
-    const fileReader = new TSVFileReader(filename.trim());
-
-    try {
-      fileReader.read();
-      console.info(chalk.cyan('Импортированные предложения:'));
-      console.info(fileReader.toArray());
-    } catch (err) {
-      if (!(err instanceof Error)) {
-        throw err;
+    for await (const offer of new TSVFileReader(filename).read()) {
+      if (!process.stdout.write(`${JSON.stringify(offer)}\n`)) {
+        await once(process.stdout, 'drain');
       }
-
-      console.error(chalk.red(`Can't import data from file: ${filename}`));
-      console.error(chalk.red(`Details: ${err.message}`));
     }
   }
 }
