@@ -1,12 +1,16 @@
 #!/usr/bin/env node
+import 'reflect-metadata';
 import { CLIApplication, GenerateCommand, HelpCommand, ImportCommand, VersionCommand } from './cli/index.js';
+import { createContainer } from './rest/container.js';
 
 async function bootstrap() {
+  const container = createContainer(false);
+  container.bind(ImportCommand).toSelf();
   const cliApplication = new CLIApplication();
   cliApplication.registerCommands([
     new HelpCommand(),
     new VersionCommand(),
-    new ImportCommand(),
+    container.get(ImportCommand),
     new GenerateCommand(),
   ]);
 
