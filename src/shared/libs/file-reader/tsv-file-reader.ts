@@ -3,12 +3,19 @@ import { createInterface } from 'node:readline';
 import { FileReader } from './file-reader.interface.js';
 import { City, Good, Offer, OfferType, UserType } from '../../types/index.js';
 
+const OFFER_COLUMN_COUNT = 19;
+
 export class TSVFileReader implements FileReader {
   constructor(
     private readonly filename: string
   ) {}
 
-  private parseLineToOffer(line: string): Offer {
+  private parseLineToOffer(line: string, lineNumber: number): Offer {
+    const columns = line.split('\t');
+    if (columns.length !== OFFER_COLUMN_COUNT) {
+      throw new Error(`Строка ${lineNumber}: ожидается ${OFFER_COLUMN_COUNT} столбцов TSV, получено ${columns.length}.`);
+    }
+
     const [
       title,
       description,
@@ -29,7 +36,7 @@ export class TSVFileReader implements FileReader {
       authorAvatar,
       authorType,
       coordinates,
-    ] = line.split('\t');
+    ] = columns;
 
     const [latitude, longitude] = coordinates.split(';');
 
@@ -39,7 +46,7 @@ export class TSVFileReader implements FileReader {
       postDate: new Date(createdDate),
       city: city as City,
       previewImage,
-      images: images.split(';'),
+      images: images ? images.split(';') : [],
       isPremium: isPremium === 'true',
       isFavorite: isFavorite === 'true',
       rating: Number.parseFloat(rating),
@@ -47,11 +54,11 @@ export class TSVFileReader implements FileReader {
       bedrooms: Number.parseInt(bedrooms, 10),
       maxAdults: Number.parseInt(maxAdults, 10),
       price: Number.parseInt(price, 10),
-      goods: goods.split(';') as Good[],
+      goods: goods ? goods.split(';') as Good[] : [],
       author: {
         name: authorName,
         email: authorEmail,
-        avatarPath: authorAvatar,
+        avatarPath: authorAvatar || undefined,
         type: authorType as UserType,
       },
       location: {
@@ -64,11 +71,13 @@ export class TSVFileReader implements FileReader {
   public async *read(): AsyncGenerator<Offer> {
     const input = createReadStream(this.filename, { encoding: 'utf8' });
     const lines = createInterface({ input, crlfDelay: Infinity });
+    let lineNumber = 0;
 
     try {
       for await (const line of lines) {
+        lineNumber++;
         if (line.trim()) {
-          yield this.parseLineToOffer(line);
+          yield this.parseLineToOffer(line, lineNumber);
         }
       }
     } finally {

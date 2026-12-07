@@ -14,7 +14,7 @@ export class HelpCommand implements Command {
         ${chalk.yellow('Команды:')}
             ${chalk.green('--version:')}                   # выводит номер версии
             ${chalk.green('--help:')}                      # печатает этот текст
-            ${chalk.green('--import <path>:')}             # импортирует данные из TSV
+            ${chalk.green('--import <path> <mongo-uri>')}   # импортирует объявления из TSV в MongoDB
             ${chalk.green('--generate <n> <path> <url>')}  # генерирует произвольное количество тестовых данных
     `);
   }
