@@ -5,7 +5,7 @@ import { injectable } from 'inversify';
 
 convict.addFormats(formats);
 
-type Environment = { PORT: string; DB_HOST: string; SALT: string };
+type Environment = { PORT: string; DB_HOST: string; DB_URI: string; SALT: string; UPLOAD_DIR: string };
 
 const schema: convict.Schema<Environment> = {
   PORT: {
@@ -18,6 +18,8 @@ const schema: convict.Schema<Environment> = {
     },
   },
   DB_HOST: { env: 'DB_HOST', default: '', format: 'ipaddress' },
+  DB_URI: { env: 'DB_URI', default: '', sensitive: true },
+  UPLOAD_DIR: { env: 'UPLOAD_DIR', default: 'build/avatars' },
   SALT: {
     env: 'SALT',
     default: '',
@@ -34,7 +36,9 @@ const schema: convict.Schema<Environment> = {
 export class Config {
   public readonly port: number;
   public readonly dbHost: string;
+  public readonly dbUri: string;
   public readonly salt: string;
+  public readonly uploadDir: string;
 
   constructor() {
     dotenv.config();
@@ -42,6 +46,9 @@ export class Config {
     config.validate({ allowed: 'strict' });
     this.port = Number(config.get('PORT'));
     this.dbHost = config.get('DB_HOST');
+    const host = this.dbHost.includes(':') ? `[${this.dbHost}]` : this.dbHost;
+    this.dbUri = config.get('DB_URI') || `mongodb://admin:test@${host}:27017/six-cities?authSource=admin`;
     this.salt = config.get('SALT');
+    this.uploadDir = config.get('UPLOAD_DIR');
   }
 }

@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { inject, injectable } from 'inversify';
 import mongoose from 'mongoose';
 import type { Model } from 'mongoose';
-import type { UserServiceInterface } from './user-service.interface.js';
+import type { AvatarUpdate, UserServiceInterface } from './user-service.interface.js';
 import type { CreateUserDto, LoginUserDto, RegisterUserDto, UpdateAvatarDto } from './user.dto.js';
 import { DEFAULT_AVATAR_PATH, UserModelToken } from './user.model.js';
 import type { UserDocument, UserEntity, UserProfile } from './user.model.js';
@@ -71,7 +71,11 @@ export class UserService implements UserServiceInterface {
     return toProfile(user);
   }
 
-  public updateAvatar(id: string, { avatarPath }: UpdateAvatarDto): Promise<UserDocument | null> {
-    return this.users.findByIdAndUpdate(id, { $set: { avatarPath } }, { new: true }).exec();
+  public async updateAvatar(id: string, { avatarPath }: UpdateAvatarDto): Promise<AvatarUpdate | null> {
+    const user = await this.users.findByIdAndUpdate(id, { $set: { avatarPath } }).exec();
+    return user ? {
+      profile: { ...toProfile(user), avatarPath },
+      previousAvatarPath: user.avatarPath,
+    } : null;
   }
 }
