@@ -1,8 +1,12 @@
-import type { CreateUserData, UserDocument } from './user.model.js';
+import type { CreateUserDto, LoginUserDto, RegisterUserDto, UpdateAvatarDto } from './user.dto.js';
+import type { UserDocument, UserProfile } from './user.model.js';
 
 export interface UserServiceInterface {
   findById(id: string): Promise<UserDocument | null>;
   findByEmail(email: string): Promise<UserDocument | null>;
-  create(user: CreateUserData): Promise<UserDocument>;
-  findOrCreate(user: CreateUserData): Promise<UserDocument>;
+  create(dto: CreateUserDto): Promise<UserDocument>;
+  findOrCreate(dto: CreateUserDto): Promise<UserDocument>;
+  register(dto: RegisterUserDto): Promise<UserProfile>;
+  findByCredentials(dto: LoginUserDto): Promise<UserProfile | null>;
+  updateAvatar(id: string, dto: UpdateAvatarDto): Promise<UserDocument | null>;
 }
