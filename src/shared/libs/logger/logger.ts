@@ -14,7 +14,11 @@ export class Logger {
     this.logger.info(message);
   }
 
-  public error(message: string): void {
-    this.logger.error(message);
+  public warn(message: string, context: Record<string, unknown>): void {
+    this.logger.warn(context, message);
+  }
+
+  public error(message: string, context: Record<string, unknown> = {}): void {
+    this.logger.error(context, message);
   }
 }
