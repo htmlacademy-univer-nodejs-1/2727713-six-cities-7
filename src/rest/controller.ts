@@ -3,11 +3,13 @@ import type { RequestHandler, Response } from 'express';
 import asyncHandler from 'express-async-handler';
 import { StatusCodes } from 'http-status-codes';
 import { injectable, unmanaged } from 'inversify';
+import type { Middleware } from './middleware.interface.js';
 
 export interface Route {
   path: string;
   method: 'get' | 'post' | 'patch' | 'put' | 'delete';
   handler: RequestHandler;
+  middleware?: readonly Middleware[];
 }
 
 export interface HttpController {
@@ -23,8 +25,9 @@ export abstract class Controller implements HttpController {
 
   constructor(@unmanaged() public readonly path: string) {}
 
-  protected addRoute({ path, method, handler }: Route): void {
-    this.router[method](path, asyncHandler(handler.bind(this)));
+  protected addRoute({ path, method, handler, middleware = [] }: Route): void {
+    const handlers = middleware.map((item) => asyncHandler(item.execute.bind(item)));
+    this.router[method](path, ...handlers, asyncHandler(handler.bind(this)));
   }
 
   protected ok(response: Response, body: unknown): void {

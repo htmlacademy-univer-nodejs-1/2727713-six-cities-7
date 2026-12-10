@@ -9,20 +9,12 @@ import { AvatarStorage } from '../../../rest/avatar-storage.js';
 import { Controller } from '../../../rest/controller.js';
 import { HttpError, unauthorized } from '../../../rest/http-error.js';
 import { RESPONSE_OPTIONS } from '../../../rest/response-options.js';
+import { ValidateBodyMiddleware } from '../../../rest/validate-body.middleware.js';
 import type { UserServiceInterface } from './user-service.interface.js';
-import type { LoginUserDto, RegisterUserDto } from './user.dto.js';
+import { AvatarRequestDto, LoginUserDto, RegisterUserRequestDto } from './user.dto.js';
 import type { UserProfile } from './user.model.js';
 import { LoginResponse, UserResponse } from './user.response.js';
 import { UserService } from './user.service.js';
-
-type RegisterRequestBody = Omit<RegisterUserDto, 'avatarPath'>;
-
-function credentials({ email, password }: LoginUserDto): LoginUserDto {
-  if (typeof email !== 'string' || typeof password !== 'string') {
-    throw new HttpError(StatusCodes.BAD_REQUEST, 'Передайте email и пароль.');
-  }
-  return { email, password };
-}
 
 @injectable()
 export class UserController extends Controller {
@@ -32,23 +24,24 @@ export class UserController extends Controller {
     @inject(AvatarStorage) private readonly avatars: AvatarStorage,
   ) {
     super('/users');
-    this.addRoute({ path: '/register', method: 'post', handler: this.register });
-    this.addRoute({ path: '/login', method: 'post', handler: this.login });
-    this.addRoute({ path: '/login', method: 'get', handler: this.profile });
+    this.addRoute({
+      path: '/register', method: 'post', handler: this.create,
+      middleware: [this.avatars, new ValidateBodyMiddleware(RegisterUserRequestDto)],
+    });
+    this.addRoute({ path: '/login', method: 'post', handler: this.login, middleware: [new ValidateBodyMiddleware(LoginUserDto)] });
+    this.addRoute({ path: '/login', method: 'get', handler: this.show });
     this.addRoute({ path: '/logout', method: 'post', handler: this.logout });
-    this.addRoute({ path: '/me/avatar', method: 'put', handler: this.uploadAvatar });
+    this.addRoute({
+      path: '/me/avatar', method: 'put', handler: this.update,
+      middleware: [this.avatars, new ValidateBodyMiddleware(AvatarRequestDto, { allowEmpty: true })],
+    });
   }
 
-  private async register(request: Request<ParamsDictionary, unknown, RegisterRequestBody>, response: Response): Promise<void> {
-    if (await this.auth.identify(request.get('authorization'))) {
-      throw new HttpError(StatusCodes.FORBIDDEN, 'Регистрация доступна только анонимным клиентам.');
-    }
-
-    const avatarPath = await this.avatars.upload(request, response);
+  private async create(request: Request<ParamsDictionary, unknown, RegisterUserRequestDto>, response: Response): Promise<void> {
+    const avatarPath = await this.avatars.store(request.file);
     let user: UserProfile;
     try {
-      const { name, type } = request.body;
-      user = await this.users.register({ ...credentials(request.body), name, type, avatarPath });
+      user = await this.users.register({ ...request.body, avatarPath });
     } catch (error) {
       await this.avatars.remove(avatarPath);
       if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
@@ -60,7 +53,7 @@ export class UserController extends Controller {
   }
 
   private async login(request: Request<ParamsDictionary, unknown, LoginUserDto>, response: Response): Promise<void> {
-    const user = await this.users.findByCredentials(credentials(request.body));
+    const user = await this.users.findByCredentials(request.body);
     if (!user) {
       throw unauthorized('Неверный email или пароль.');
     }
@@ -68,8 +61,8 @@ export class UserController extends Controller {
     this.ok(response, plainToInstance(LoginResponse, { user, token }, RESPONSE_OPTIONS));
   }
 
-  private async profile(request: Request, response: Response): Promise<void> {
-    const { userId } = await this.auth.require(request.get('authorization'));
+  private async show(request: Request, response: Response): Promise<void> {
+    const userId = await this.auth.userId(request.get('authorization'));
     const user = await this.users.findById(userId);
     if (!user) {
       throw unauthorized();
@@ -78,22 +71,25 @@ export class UserController extends Controller {
   }
 
   private async logout(request: Request, response: Response): Promise<void> {
-    const session = await this.auth.require(request.get('authorization'));
-    await this.auth.revoke(session);
+    const session = await this.auth.identify(request.get('authorization'));
+    if (session) {
+      await this.auth.revoke(session);
+    }
     this.noContent(response);
   }
 
-  private async uploadAvatar(request: Request, response: Response): Promise<void> {
-    const { userId } = await this.auth.require(request.get('authorization'));
-    const avatarPath = await this.avatars.upload(request, response);
+  private async update(request: Request, response: Response): Promise<void> {
+    const avatarPath = await this.avatars.store(request.file);
     if (!avatarPath) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Передайте файл аватара.');
     }
 
-    const updated = await this.users.updateAvatar(userId, { avatarPath }).catch(async (error: unknown) => {
-      await this.avatars.remove(avatarPath);
-      throw error;
-    });
+    const updated = await this.auth.userId(request.get('authorization'))
+      .then((userId) => this.users.updateAvatar(userId, { avatarPath }))
+      .catch(async (error: unknown) => {
+        await this.avatars.remove(avatarPath);
+        throw error;
+      });
     if (!updated) {
       await this.avatars.remove(avatarPath);
       throw unauthorized();

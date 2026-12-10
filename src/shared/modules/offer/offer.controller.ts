@@ -7,15 +7,14 @@ import { Authentication } from '../../../rest/authentication.js';
 import { Controller } from '../../../rest/controller.js';
 import { HttpError } from '../../../rest/http-error.js';
 import { RESPONSE_OPTIONS } from '../../../rest/response-options.js';
+import { ValidateBodyMiddleware } from '../../../rest/validate-body.middleware.js';
+import { ValidateObjectIdMiddleware } from '../../../rest/validate-object-id.middleware.js';
 import { City } from '../../types/index.js';
 import type { OfferServiceInterface } from './offer-service.interface.js';
-import { offerNotFound, parseOfferId } from './offer.http.js';
+import { offerNotFound } from './offer.http.js';
 import { OfferRequestDto } from './offer.request.js';
-import type { CreateOfferRequestBody, UpdateOfferRequestBody } from './offer.request.js';
 import { OfferDetailsResponse, OfferSummaryResponse } from './offer.response.js';
 import { OfferService } from './offer.service.js';
-
-const REQUEST_OPTIONS = { excludeExtraneousValues: true, exposeUnsetFields: false };
 
 function parseCity(value: unknown): City {
   const city = Object.values(City).find((candidate) => candidate === value);
@@ -40,15 +39,19 @@ export class OfferController extends Controller {
     @inject(Authentication) private readonly auth: Authentication,
   ) {
     super('/offers');
-    this.addRoute({ path: '/', method: 'get', handler: this.list });
-    this.addRoute({ path: '/', method: 'post', handler: this.create });
-    this.addRoute({ path: '/premium/:city', method: 'get', handler: this.premium });
-    this.addRoute({ path: '/:offerId', method: 'get', handler: this.details });
-    this.addRoute({ path: '/:offerId', method: 'patch', handler: this.update });
-    this.addRoute({ path: '/:offerId', method: 'delete', handler: this.delete });
+    const offerId = new ValidateObjectIdMiddleware('offerId');
+    this.addRoute({ path: '/', method: 'get', handler: this.index });
+    this.addRoute({ path: '/', method: 'post', handler: this.create, middleware: [new ValidateBodyMiddleware(OfferRequestDto)] });
+    this.addRoute({ path: '/premium/:city', method: 'get', handler: this.indexPremium });
+    this.addRoute({ path: '/:offerId', method: 'get', handler: this.show, middleware: [offerId] });
+    this.addRoute({
+      path: '/:offerId', method: 'patch', handler: this.update,
+      middleware: [offerId, new ValidateBodyMiddleware(OfferRequestDto, { partial: true })],
+    });
+    this.addRoute({ path: '/:offerId', method: 'delete', handler: this.delete, middleware: [offerId] });
   }
 
-  private async list(request: Request, response: Response): Promise<void> {
+  private async index(request: Request, response: Response): Promise<void> {
     const userId = await this.auth.optionalUserId(request.get('authorization'));
     const { city, limit } = request.query;
     const offers = await this.offers.find({
@@ -59,59 +62,47 @@ export class OfferController extends Controller {
     this.ok(response, plainToInstance(OfferSummaryResponse, offers, RESPONSE_OPTIONS));
   }
 
-  private async premium(request: Request, response: Response): Promise<void> {
+  private async indexPremium(request: Request, response: Response): Promise<void> {
     const userId = await this.auth.optionalUserId(request.get('authorization'));
     const offers = await this.offers.findPremium(parseCity(request.params.city), userId);
     this.ok(response, plainToInstance(OfferSummaryResponse, offers, RESPONSE_OPTIONS));
   }
 
-  private async details(request: Request, response: Response): Promise<void> {
+  private async show(request: Request, response: Response): Promise<void> {
     const userId = await this.auth.optionalUserId(request.get('authorization'));
-    const offer = await this.offers.findDetails(parseOfferId(request.params.offerId), userId);
+    const offer = await this.offers.findDetails(request.params.offerId, userId);
     if (!offer) {
       throw offerNotFound();
     }
     this.ok(response, plainToInstance(OfferDetailsResponse, offer, RESPONSE_OPTIONS));
   }
 
-  private async create(request: Request<ParamsDictionary, unknown, CreateOfferRequestBody>, response: Response): Promise<void> {
-    const { userId } = await this.auth.require(request.get('authorization'));
-    const dto = plainToInstance(OfferRequestDto, request.body, REQUEST_OPTIONS);
-    const { _id } = await this.offers.create({ ...dto, author: userId });
-    const offer = await this.offers.findDetails(String(_id), userId);
+  private async create(request: Request<ParamsDictionary, unknown, OfferRequestDto>, response: Response): Promise<void> {
+    const author = await this.auth.userId(request.get('authorization'));
+    const { postDate, ...fields } = request.body;
+    const { _id } = await this.offers.create({ ...fields, postDate: new Date(postDate), author });
+    const offer = await this.offers.findDetails(String(_id));
     if (!offer) {
       throw offerNotFound();
     }
     this.created(response, plainToInstance(OfferDetailsResponse, offer, RESPONSE_OPTIONS), `/offers/${_id}`);
   }
 
-  private async update(request: Request<ParamsDictionary, unknown, UpdateOfferRequestBody>, response: Response): Promise<void> {
-    const { userId } = await this.auth.require(request.get('authorization'));
-    const offerId = parseOfferId(request.params.offerId);
-    const dto = plainToInstance(OfferRequestDto, request.body, REQUEST_OPTIONS);
-    if (!Object.keys(dto).length) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'Передайте хотя бы одно поле предложения.');
-    }
-    const offer = await this.offers.updateById(offerId, userId, dto);
+  private async update(request: Request<ParamsDictionary, unknown, Partial<OfferRequestDto>>, response: Response): Promise<void> {
+    const userId = await this.auth.optionalUserId(request.get('authorization'));
+    const { postDate, ...fields } = request.body;
+    const dto = postDate === undefined ? fields : { ...fields, postDate: new Date(postDate) };
+    const offer = await this.offers.updateById(request.params.offerId, dto, userId);
     if (!offer) {
-      return this.rejectWrite(offerId);
+      throw offerNotFound();
     }
     this.ok(response, plainToInstance(OfferDetailsResponse, offer, RESPONSE_OPTIONS));
   }
 
   private async delete(request: Request, response: Response): Promise<void> {
-    const { userId } = await this.auth.require(request.get('authorization'));
-    const offerId = parseOfferId(request.params.offerId);
-    if (!await this.offers.deleteById(offerId, userId)) {
-      return this.rejectWrite(offerId);
-    }
-    this.noContent(response);
-  }
-
-  private async rejectWrite(offerId: string): Promise<never> {
-    if (!await this.offers.findById(offerId)) {
+    if (!await this.offers.deleteById(request.params.offerId)) {
       throw offerNotFound();
     }
-    throw new HttpError(StatusCodes.FORBIDDEN, 'Действие разрешено только автору предложения.');
+    this.noContent(response);
   }
 }

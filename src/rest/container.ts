@@ -3,6 +3,7 @@ import type { LoggerOptions } from 'pino';
 import { Config } from '../shared/libs/config/config.js';
 import { MongoDatabase } from '../shared/libs/database/mongo-database.js';
 import { Logger } from '../shared/libs/logger/logger.js';
+import { CommentController } from '../shared/modules/comment/comment.controller.js';
 import { CommentModel, CommentModelToken } from '../shared/modules/comment/comment.model.js';
 import { CommentService } from '../shared/modules/comment/comment.service.js';
 import { FavoriteController } from '../shared/modules/favorite/favorite.controller.js';
@@ -35,6 +36,7 @@ export function createContainer(pretty: boolean): Container {
   container.bind(AvatarStorage).toSelf();
   container.bind(ExceptionFilter).toSelf();
   container.bind<HttpController>(HttpControllerToken).to(OfferController);
+  container.bind<HttpController>(HttpControllerToken).to(CommentController);
   container.bind<HttpController>(HttpControllerToken).to(FavoriteController);
   container.bind<HttpController>(HttpControllerToken).to(UserController);
   container.bind(MongoDatabase).toSelf();

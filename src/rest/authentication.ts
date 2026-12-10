@@ -4,7 +4,10 @@ import type { JwtPayload } from 'jsonwebtoken';
 import { Config } from '../shared/libs/config/config.js';
 import type { SessionServiceInterface } from '../shared/modules/session/session-service.interface.js';
 import { SessionService } from '../shared/modules/session/session.service.js';
-import { unauthorized } from './http-error.js';
+import type { UserServiceInterface } from '../shared/modules/user/user-service.interface.js';
+import { GUEST_EMAIL } from '../shared/modules/user/user.model.js';
+import { UserService } from '../shared/modules/user/user.service.js';
+import { UserType } from '../shared/types/index.js';
 
 const SESSION_LIFETIME_SECONDS = 24 * 60 * 60;
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/;
@@ -19,6 +22,7 @@ export class Authentication {
   constructor(
     @inject(Config) private readonly config: Config,
     @inject(SessionService) private readonly sessions: SessionServiceInterface,
+    @inject(UserService) private readonly users: UserServiceInterface,
   ) {}
 
   public async issueToken(userId: string): Promise<string> {
@@ -56,16 +60,18 @@ export class Authentication {
     return session ? { userId: payload.sub, sessionId: payload.jti } : null;
   }
 
-  public async require(authorization?: string): Promise<AuthSession> {
-    const session = await this.identify(authorization);
-    if (!session) {
-      throw unauthorized();
-    }
-    return session;
+  public async optionalUserId(authorization?: string): Promise<string | undefined> {
+    return (await this.identify(authorization))?.userId;
   }
 
-  public async optionalUserId(authorization?: string): Promise<string | undefined> {
-    return authorization === undefined ? undefined : (await this.require(authorization)).userId;
+  public async userId(authorization?: string): Promise<string> {
+    const userId = await this.optionalUserId(authorization);
+    if (userId) {
+      return userId;
+    }
+
+    const guest = await this.users.findOrCreate({ email: GUEST_EMAIL, name: 'Гость', type: UserType.Regular });
+    return String(guest._id);
   }
 
   public async revoke({ userId, sessionId }: AuthSession): Promise<void> {

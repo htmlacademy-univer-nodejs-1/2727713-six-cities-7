@@ -16,6 +16,7 @@ export type PublicUser = Pick<User, 'name' | 'type'> & {
 export type UserProfile = PublicUser & Pick<User, 'email'>;
 
 export const DEFAULT_AVATAR_PATH = '/img/avatar.svg';
+export const GUEST_EMAIL = 'guest@six-cities.invalid';
 export const PUBLIC_USER_FIELDS = 'name avatarPath type';
 export const UserModelToken = Symbol('UserModel');
 
