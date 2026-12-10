@@ -67,21 +67,18 @@ export class OfferService implements OfferServiceInterface {
     return { ...offer.toObject(), commentsCount: 0, isFavorite: false };
   }
 
-  public async updateById(id: string, authorId: string, dto: UpdateOfferDto): Promise<OfferDetails | null> {
-    const offer = await this.offers.findOneAndUpdate(
-      { _id: id, author: authorId },
+  public async updateById(id: string, dto: UpdateOfferDto, userId?: string): Promise<OfferDetails | null> {
+    const offer = await this.offers.findByIdAndUpdate(
+      id,
       { $set: dto },
       { new: true },
     ).populate<{ author: PublicUser | null }>('author', PUBLIC_USER_FIELDS).exec();
 
-    return offer ? (await this.withStats([offer.toObject<OfferWithoutStats>()], authorId))[0] : null;
+    return offer ? (await this.withStats([offer.toObject<OfferWithoutStats>()], userId))[0] : null;
   }
 
-  public async deleteById(id: string, authorId: string): Promise<boolean> {
-    const offer = await this.offers.findOneAndDelete({ _id: id, author: authorId }).exec();
-    if (!offer && await this.offers.exists({ _id: id }).exec()) {
-      return false;
-    }
+  public async deleteById(id: string): Promise<boolean> {
+    const offer = await this.offers.findByIdAndDelete(id).exec();
 
     // Повторный вызов завершает очистку, если объявление уже удалено.
     await Promise.all([

@@ -16,6 +16,6 @@ export interface OfferServiceInterface {
   findPremium(city: City, userId?: string): Promise<OfferResult[]>;
   findByIds(ids: Types.ObjectId[], userId: string): Promise<OfferResult[]>;
   create(dto: CreateOfferDto): Promise<OfferResult>;
-  updateById(id: string, authorId: string, dto: UpdateOfferDto): Promise<OfferDetails | null>;
-  deleteById(id: string, authorId: string): Promise<boolean>;
+  updateById(id: string, dto: UpdateOfferDto, userId?: string): Promise<OfferDetails | null>;
+  deleteById(id: string): Promise<boolean>;
 }

@@ -1,20 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, open, rename, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { Request, RequestHandler, Response } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
 import multer from 'multer';
 import { Config } from '../shared/libs/config/config.js';
 import { Logger } from '../shared/libs/logger/logger.js';
 import { HttpError } from './http-error.js';
+import type { Middleware } from './middleware.interface.js';
 
 export const AVATAR_URL_PREFIX = '/uploads/avatars';
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const JPEG_SIGNATURE = Buffer.from([255, 216, 255]);
 
 @injectable()
-export class AvatarStorage {
+export class AvatarStorage implements Middleware {
   public readonly publicDirectory: string;
   private readonly receiveAvatar: RequestHandler;
 
@@ -27,7 +28,7 @@ export class AvatarStorage {
     this.receiveAvatar = multer({ dest: join(root, 'pending') }).single('avatar');
   }
 
-  public async upload(request: Request, response: Response): Promise<string | undefined> {
+  public async execute(request: Request, response: Response, next: NextFunction): Promise<void> {
     await new Promise<void>((complete, fail) => {
       this.receiveAvatar(request, response, (error?: unknown) => {
         if (!error) {
@@ -40,20 +41,29 @@ export class AvatarStorage {
       });
     });
 
-    const { file } = request;
+    const pendingPath = request.file?.path;
+    if (pendingPath) {
+      if (response.destroyed) {
+        await this.removePending(pendingPath);
+        return;
+      }
+      response.once('close', () => {
+        void this.removePending(pendingPath);
+      });
+    }
+    next();
+  }
+
+  public async store(file?: Express.Multer.File): Promise<string | undefined> {
     if (!file) {
       return undefined;
     }
 
-    try {
-      const extension = await this.getExtension(file);
-      const filename = `${randomUUID()}.${extension}`;
-      await mkdir(this.publicDirectory, { recursive: true });
-      await rename(file.path, join(this.publicDirectory, filename));
-      return `${AVATAR_URL_PREFIX}/${filename}`;
-    } finally {
-      await rm(file.path, { force: true });
-    }
+    const extension = await this.getExtension(file);
+    const filename = `${randomUUID()}.${extension}`;
+    await mkdir(this.publicDirectory, { recursive: true });
+    await rename(file.path, join(this.publicDirectory, filename));
+    return `${AVATAR_URL_PREFIX}/${filename}`;
   }
 
   public async remove(avatarPath?: string): Promise<void> {
@@ -70,6 +80,14 @@ export class AvatarStorage {
       await rm(join(this.publicDirectory, filename), { force: true });
     } catch (error) {
       this.logger.error('Не удалось удалить файл аватара.', { error: String(error) });
+    }
+  }
+
+  private async removePending(path: string): Promise<void> {
+    try {
+      await rm(path, { force: true });
+    } catch (error) {
+      this.logger.error('Не удалось удалить временный файл аватара.', { error: String(error) });
     }
   }
 
