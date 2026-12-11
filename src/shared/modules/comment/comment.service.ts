@@ -1,7 +1,7 @@
 import { inject, injectable } from 'inversify';
 import type { Model } from 'mongoose';
-import { OfferModelToken } from '../offer/offer.model.js';
-import type { OfferEntity } from '../offer/offer.model.js';
+import type { OfferServiceInterface } from '../offer/offer-service.interface.js';
+import { OfferService } from '../offer/offer.service.js';
 import { PUBLIC_USER_FIELDS } from '../user/user.model.js';
 import type { PublicUser } from '../user/user.model.js';
 import type { CommentServiceInterface } from './comment-service.interface.js';
@@ -15,18 +15,14 @@ const COMMENT_LIST_LIMIT = 50;
 export class CommentService implements CommentServiceInterface {
   constructor(
     @inject(CommentModelToken) private readonly comments: Model<CommentEntity>,
-    @inject(OfferModelToken) private readonly offers: Model<OfferEntity>,
+    @inject(OfferService) private readonly offers: OfferServiceInterface,
   ) {}
 
   public async create({ offer, author, text, rating }: CreateCommentDto): Promise<CommentWithAuthor | null> {
-    if (!await this.offers.exists({ _id: offer }).exec()) {
-      return null;
-    }
-
     const comment = await this.comments.create({ offer, author, text, rating });
 
     // Удаление объявления могло завершиться между проверкой и вставкой.
-    if (!await this.offers.exists({ _id: offer }).exec()) {
+    if (!await this.offers.exists(offer)) {
       await comment.deleteOne();
       return null;
     }
@@ -35,11 +31,7 @@ export class CommentService implements CommentServiceInterface {
     return populatedComment.toObject<CommentWithAuthor>();
   }
 
-  public async findByOfferId(offerId: string): Promise<CommentWithAuthor[] | null> {
-    if (!await this.offers.exists({ _id: offerId }).exec()) {
-      return null;
-    }
-
+  public async findByOfferId(offerId: string): Promise<CommentWithAuthor[]> {
     const comments = await this.comments.find({ offer: offerId })
       .sort({ postDate: -1, _id: -1 })
       .limit(COMMENT_LIST_LIMIT)

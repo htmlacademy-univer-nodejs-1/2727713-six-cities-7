@@ -109,7 +109,9 @@ npm run cli -- --import ./mocks/mock-data.tsv "mongodb://admin:test@127.0.0.1:27
 
 Запустите MongoDB командой `docker compose up -d --wait db`. Затем выполните `npm start`. Приложение подключится к MongoDB и запустит HTTP-сервер на порту из `PORT`. Команда `npm run start:pretty` выводит журналы в читаемом формате.
 
-Для другого подключения задайте `DB_URI`. Загруженные аватары сохраняются в `build/avatars`. Чтобы указать другой каталог хранения, задайте `UPLOAD_DIR`.
+Для другого подключения задайте `DB_URI`. Загруженные аватары сохраняются в `build/avatars`. `AVATAR_UPLOAD_DIR` переопределяет этот путь для аватаров. Для общей настройки пути используется `UPLOAD_DIR`. Если указываете каталог внутри проекта, выберите путь под `build/`, который исключён из Git.
+
+Пример загрузки аватара находится в [specification/requests.http](specification/requests.http).
 
 ## Структура проекта
 

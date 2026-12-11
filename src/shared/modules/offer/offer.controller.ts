@@ -5,13 +5,14 @@ import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
 import { Authentication } from '../../../rest/authentication.js';
 import { Controller } from '../../../rest/controller.js';
+import { DocumentExistsMiddleware } from '../../../rest/document-exists.middleware.js';
 import { HttpError } from '../../../rest/http-error.js';
 import { RESPONSE_OPTIONS } from '../../../rest/response-options.js';
 import { ValidateBodyMiddleware } from '../../../rest/validate-body.middleware.js';
 import { ValidateObjectIdMiddleware } from '../../../rest/validate-object-id.middleware.js';
 import { City } from '../../types/index.js';
 import type { OfferServiceInterface } from './offer-service.interface.js';
-import { offerNotFound } from './offer.http.js';
+import { offerNotFound, requireOfferResult } from './offer.http.js';
 import { OfferRequestDto } from './offer.request.js';
 import { OfferDetailsResponse, OfferSummaryResponse } from './offer.response.js';
 import { OfferService } from './offer.service.js';
@@ -40,15 +41,16 @@ export class OfferController extends Controller {
   ) {
     super('/offers');
     const offerId = new ValidateObjectIdMiddleware('offerId');
+    const offerExists = new DocumentExistsMiddleware(this.offers, 'offerId', offerNotFound);
     this.addRoute({ path: '/', method: 'get', handler: this.index });
     this.addRoute({ path: '/', method: 'post', handler: this.create, middleware: [new ValidateBodyMiddleware(OfferRequestDto)] });
     this.addRoute({ path: '/premium/:city', method: 'get', handler: this.indexPremium });
-    this.addRoute({ path: '/:offerId', method: 'get', handler: this.show, middleware: [offerId] });
+    this.addRoute({ path: '/:offerId', method: 'get', handler: this.show, middleware: [offerId, offerExists] });
     this.addRoute({
       path: '/:offerId', method: 'patch', handler: this.update,
-      middleware: [offerId, new ValidateBodyMiddleware(OfferRequestDto, { partial: true })],
+      middleware: [offerId, new ValidateBodyMiddleware(OfferRequestDto, { partial: true }), offerExists],
     });
-    this.addRoute({ path: '/:offerId', method: 'delete', handler: this.delete, middleware: [offerId] });
+    this.addRoute({ path: '/:offerId', method: 'delete', handler: this.delete, middleware: [offerId, offerExists] });
   }
 
   private async index(request: Request, response: Response): Promise<void> {
@@ -70,10 +72,7 @@ export class OfferController extends Controller {
 
   private async show(request: Request, response: Response): Promise<void> {
     const userId = await this.auth.optionalUserId(request.get('authorization'));
-    const offer = await this.offers.findDetails(request.params.offerId, userId);
-    if (!offer) {
-      throw offerNotFound();
-    }
+    const offer = requireOfferResult(await this.offers.findDetails(request.params.offerId, userId));
     this.ok(response, plainToInstance(OfferDetailsResponse, offer, RESPONSE_OPTIONS));
   }
 
@@ -81,10 +80,7 @@ export class OfferController extends Controller {
     const author = await this.auth.userId(request.get('authorization'));
     const { postDate, ...fields } = request.body;
     const { _id } = await this.offers.create({ ...fields, postDate: new Date(postDate), author });
-    const offer = await this.offers.findDetails(String(_id));
-    if (!offer) {
-      throw offerNotFound();
-    }
+    const offer = requireOfferResult(await this.offers.findDetails(String(_id)));
     this.created(response, plainToInstance(OfferDetailsResponse, offer, RESPONSE_OPTIONS), `/offers/${_id}`);
   }
 
@@ -92,17 +88,12 @@ export class OfferController extends Controller {
     const userId = await this.auth.optionalUserId(request.get('authorization'));
     const { postDate, ...fields } = request.body;
     const dto = postDate === undefined ? fields : { ...fields, postDate: new Date(postDate) };
-    const offer = await this.offers.updateById(request.params.offerId, dto, userId);
-    if (!offer) {
-      throw offerNotFound();
-    }
+    const offer = requireOfferResult(await this.offers.updateById(request.params.offerId, dto, userId));
     this.ok(response, plainToInstance(OfferDetailsResponse, offer, RESPONSE_OPTIONS));
   }
 
   private async delete(request: Request, response: Response): Promise<void> {
-    if (!await this.offers.deleteById(request.params.offerId)) {
-      throw offerNotFound();
-    }
+    requireOfferResult(await this.offers.deleteById(request.params.offerId));
     this.noContent(response);
   }
 }

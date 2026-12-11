@@ -9,6 +9,7 @@ import { AvatarStorage } from '../../../rest/avatar-storage.js';
 import { Controller } from '../../../rest/controller.js';
 import { HttpError, unauthorized } from '../../../rest/http-error.js';
 import { RESPONSE_OPTIONS } from '../../../rest/response-options.js';
+import { UploadAvatarMiddleware } from '../../../rest/upload-avatar.middleware.js';
 import { ValidateBodyMiddleware } from '../../../rest/validate-body.middleware.js';
 import type { UserServiceInterface } from './user-service.interface.js';
 import { AvatarRequestDto, LoginUserDto, RegisterUserRequestDto } from './user.dto.js';
@@ -22,18 +23,19 @@ export class UserController extends Controller {
     @inject(UserService) private readonly users: UserServiceInterface,
     @inject(Authentication) private readonly auth: Authentication,
     @inject(AvatarStorage) private readonly avatars: AvatarStorage,
+    @inject(UploadAvatarMiddleware) uploadAvatar: UploadAvatarMiddleware,
   ) {
     super('/users');
     this.addRoute({
       path: '/register', method: 'post', handler: this.create,
-      middleware: [this.avatars, new ValidateBodyMiddleware(RegisterUserRequestDto)],
+      middleware: [uploadAvatar, new ValidateBodyMiddleware(RegisterUserRequestDto)],
     });
     this.addRoute({ path: '/login', method: 'post', handler: this.login, middleware: [new ValidateBodyMiddleware(LoginUserDto)] });
     this.addRoute({ path: '/login', method: 'get', handler: this.show });
     this.addRoute({ path: '/logout', method: 'post', handler: this.logout });
     this.addRoute({
-      path: '/me/avatar', method: 'put', handler: this.update,
-      middleware: [this.avatars, new ValidateBodyMiddleware(AvatarRequestDto, { allowEmpty: true })],
+      path: '/me/avatar', method: 'put', handler: this.updateAvatar,
+      middleware: [uploadAvatar, new ValidateBodyMiddleware(AvatarRequestDto, { allowEmpty: true })],
     });
   }
 
@@ -78,7 +80,7 @@ export class UserController extends Controller {
     this.noContent(response);
   }
 
-  private async update(request: Request, response: Response): Promise<void> {
+  private async updateAvatar(request: Request, response: Response): Promise<void> {
     const avatarPath = await this.avatars.store(request.file);
     if (!avatarPath) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Передайте файл аватара.');
