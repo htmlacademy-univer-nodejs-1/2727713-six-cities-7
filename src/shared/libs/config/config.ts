@@ -5,7 +5,7 @@ import { injectable } from 'inversify';
 
 convict.addFormats(formats);
 
-type Environment = { PORT: string; DB_HOST: string; DB_URI: string; SALT: string; UPLOAD_DIR: string };
+type Environment = { PORT: string; DB_HOST: string; DB_URI: string; SALT: string; UPLOAD_DIR: string; AVATAR_UPLOAD_DIR: string };
 
 const schema: convict.Schema<Environment> = {
   PORT: {
@@ -20,6 +20,7 @@ const schema: convict.Schema<Environment> = {
   DB_HOST: { env: 'DB_HOST', default: '', format: 'ipaddress' },
   DB_URI: { env: 'DB_URI', default: '', sensitive: true },
   UPLOAD_DIR: { env: 'UPLOAD_DIR', default: 'build/avatars' },
+  AVATAR_UPLOAD_DIR: { env: 'AVATAR_UPLOAD_DIR', default: '' },
   SALT: {
     env: 'SALT',
     default: '',
@@ -49,6 +50,6 @@ export class Config {
     const host = this.dbHost.includes(':') ? `[${this.dbHost}]` : this.dbHost;
     this.dbUri = config.get('DB_URI') || `mongodb://admin:test@${host}:27017/six-cities?authSource=admin`;
     this.salt = config.get('SALT');
-    this.uploadDir = config.get('UPLOAD_DIR');
+    this.uploadDir = config.get('AVATAR_UPLOAD_DIR') || config.get('UPLOAD_DIR');
   }
 }

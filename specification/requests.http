@@ -1,0 +1,40 @@
+@baseUrl = http://localhost:4000
+@email = avatar-example@example.com
+@password = avatar123
+
+### Зарегистрировать пользователя для примера
+POST {{baseUrl}}/users/register
+Content-Type: application/json
+
+{
+  "name": "Анна",
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "type": "regular"
+}
+
+### Получить токен
+# @name login
+POST {{baseUrl}}/users/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Загрузить или заменить аватар
+# @name avatar
+PUT {{baseUrl}}/users/me/avatar
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=AvatarExample
+
+--AvatarExample
+Content-Disposition: form-data; name="avatar"; filename="no-places.png"
+Content-Type: image/png
+
+< ../markup/img/no-places.png
+--AvatarExample--
+
+### Скачать сохранённый аватар
+GET {{baseUrl}}{{avatar.response.body.$.avatarPath}}

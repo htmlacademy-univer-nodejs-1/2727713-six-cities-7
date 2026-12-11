@@ -23,6 +23,7 @@ import { AvatarStorage } from './avatar-storage.js';
 import { HttpControllerToken } from './controller.js';
 import type { HttpController } from './controller.js';
 import { ExceptionFilter } from './exception-filter.js';
+import { UploadAvatarMiddleware } from './upload-avatar.middleware.js';
 
 export function createContainer(pretty: boolean): Container {
   const container = new Container({ defaultScope: 'Singleton' });
@@ -34,6 +35,7 @@ export function createContainer(pretty: boolean): Container {
   container.bind(Application).toSelf();
   container.bind(Authentication).toSelf();
   container.bind(AvatarStorage).toSelf();
+  container.bind(UploadAvatarMiddleware).toSelf();
   container.bind(ExceptionFilter).toSelf();
   container.bind<HttpController>(HttpControllerToken).to(OfferController);
   container.bind<HttpController>(HttpControllerToken).to(CommentController);

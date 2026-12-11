@@ -36,6 +36,10 @@ export class OfferService implements OfferServiceInterface {
     return this.withStats(offers, userId);
   }
 
+  public async exists(id: string): Promise<boolean> {
+    return !!await this.offers.exists({ _id: id }).exec();
+  }
+
   public async findById(id: string, userId?: string): Promise<OfferResult | null> {
     const offer = await this.offers.findById(id).lean().exec();
     return offer ? (await this.withStats([offer], userId))[0] : null;
