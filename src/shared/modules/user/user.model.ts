@@ -1,5 +1,6 @@
 import { model, Schema } from 'mongoose';
 import type { HydratedDocument, Types } from 'mongoose';
+import { STATIC_IMAGE_URL_PREFIX } from '../../static-images.js';
 import { User, UserType } from '../../types/index.js';
 
 export type UserEntity = User & {
@@ -15,7 +16,7 @@ export type PublicUser = Pick<User, 'name' | 'type'> & {
 };
 export type UserProfile = PublicUser & Pick<User, 'email'>;
 
-export const DEFAULT_AVATAR_PATH = '/img/avatar.svg';
+export const DEFAULT_AVATAR_PATH = `${STATIC_IMAGE_URL_PREFIX}/avatar.svg`;
 export const GUEST_EMAIL = 'guest@six-cities.invalid';
 export const PUBLIC_USER_FIELDS = 'name avatarPath type';
 export const UserModelToken = Symbol('UserModel');

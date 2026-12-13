@@ -2,13 +2,14 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import { resolve } from 'node:path';
+import cors from 'cors';
 import express from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { inject, injectable, multiInject } from 'inversify';
 import { Config } from '../shared/libs/config/config.js';
 import { MongoDatabase } from '../shared/libs/database/mongo-database.js';
 import { Logger } from '../shared/libs/logger/logger.js';
-import { DEFAULT_AVATAR_PATH } from '../shared/modules/user/user.model.js';
+import { STATIC_IMAGE_URL_PREFIX } from '../shared/static-images.js';
 import { AVATAR_URL_PREFIX, AvatarStorage } from './avatar-storage.js';
 import { HttpControllerToken } from './controller.js';
 import type { HttpController } from './controller.js';
@@ -56,10 +57,9 @@ export class Application {
 
   private registerMiddleware(): void {
     this.app.disable('x-powered-by');
+    this.app.use(cors({ exposedHeaders: ['Location', 'WWW-Authenticate'] }));
     this.app.use(express.json());
     this.app.use(AVATAR_URL_PREFIX, express.static(this.avatars.publicDirectory, { index: false, redirect: false }));
-    this.app.get(DEFAULT_AVATAR_PATH, (_request, response) => {
-      response.sendFile(resolve('markup', 'img', 'avatar.svg'));
-    });
+    this.app.use(STATIC_IMAGE_URL_PREFIX, express.static(resolve('markup', 'img'), { index: false, redirect: false }));
   }
 }
