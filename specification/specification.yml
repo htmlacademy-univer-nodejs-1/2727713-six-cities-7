@@ -625,7 +625,7 @@ components:
     OfferSummary:
       type: object
       additionalProperties: false
-      required: [id, title, postDate, city, previewImage, isPremium, isFavorite, rating, type, price, commentsCount]
+      required: [id, title, postDate, city, previewImage, isPremium, isFavorite, rating, type, price, commentsCount, location]
       properties:
         id:
           $ref: '#/components/schemas/ObjectId'
@@ -648,6 +648,8 @@ components:
           $ref: '#/components/schemas/OfferType'
         price:
           $ref: '#/components/schemas/OfferFields/properties/price'
+        location:
+          $ref: '#/components/schemas/Location'
         commentsCount:
           type: integer
           description: Количество комментариев рассчитывается автоматически.
