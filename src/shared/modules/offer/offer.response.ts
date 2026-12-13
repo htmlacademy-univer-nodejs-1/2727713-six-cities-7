@@ -39,6 +39,10 @@ export class OfferSummaryResponse {
 
   @Expose()
   public commentsCount!: number;
+
+  @Expose()
+  @Type(() => OfferLocation)
+  public location!: OfferLocation;
 }
 
 export class OfferDetailsResponse extends OfferSummaryResponse {
@@ -62,7 +66,4 @@ export class OfferDetailsResponse extends OfferSummaryResponse {
   @Type(() => PublicUserResponse)
   public author!: PublicUserResponse;
 
-  @Expose()
-  @Type(() => OfferLocation)
-  public location!: OfferLocation;
 }
