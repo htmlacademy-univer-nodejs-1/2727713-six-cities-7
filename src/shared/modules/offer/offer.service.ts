@@ -7,7 +7,7 @@ import { FavoriteModelToken } from '../favorite/favorite.model.js';
 import type { FavoriteEntity } from '../favorite/favorite.model.js';
 import { PUBLIC_USER_FIELDS } from '../user/user.model.js';
 import type { PublicUser } from '../user/user.model.js';
-import type { OfferListOptions, OfferServiceInterface } from './offer-service.interface.js';
+import type { OfferListOptions, OfferMutationResult, OfferServiceInterface } from './offer-service.interface.js';
 import type { CreateOfferDto, UpdateOfferDto } from './offer.dto.js';
 import { OfferModelToken } from './offer.model.js';
 import type { OfferDetails, OfferEntity, OfferResult } from './offer.model.js';
@@ -71,25 +71,31 @@ export class OfferService implements OfferServiceInterface {
     return { ...offer.toObject(), commentsCount: 0, isFavorite: false };
   }
 
-  public async updateById(id: string, dto: UpdateOfferDto, userId?: string): Promise<OfferDetails | null> {
-    const offer = await this.offers.findByIdAndUpdate(
-      id,
+  public async updateById(id: string, dto: UpdateOfferDto, userId: string): Promise<OfferMutationResult<OfferDetails>> {
+    const offer = await this.offers.findOneAndUpdate(
+      { _id: id, author: userId },
       { $set: dto },
       { new: true },
     ).populate<{ author: PublicUser | null }>('author', PUBLIC_USER_FIELDS).exec();
 
-    return offer ? (await this.withStats([offer.toObject<OfferWithoutStats>()], userId))[0] : null;
+    if (!offer) {
+      return await this.exists(id) ? 'forbidden' : null;
+    }
+
+    return (await this.withStats([offer.toObject<OfferWithoutStats>()], userId))[0];
   }
 
-  public async deleteById(id: string): Promise<boolean> {
-    const offer = await this.offers.findByIdAndDelete(id).exec();
+  public async deleteById(id: string, userId: string): Promise<OfferMutationResult<true>> {
+    const offer = await this.offers.findOneAndDelete({ _id: id, author: userId }).exec();
+    if (!offer) {
+      return await this.exists(id) ? 'forbidden' : null;
+    }
 
-    // Повторный вызов завершает очистку, если объявление уже удалено.
     await Promise.all([
       this.comments.deleteMany({ offer: id }).exec(),
       this.favorites.deleteMany({ offer: id }).exec(),
     ]);
-    return offer !== null;
+    return true;
   }
 
   private async withStats<T extends { _id: Types.ObjectId; rating: number }>(

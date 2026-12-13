@@ -4,6 +4,8 @@ import type { ParamsDictionary } from 'express-serve-static-core';
 import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
 import mongoose from 'mongoose';
+import { AuthenticateMiddleware, requireSession } from '../../../rest/authenticate.middleware.js';
+import type { SessionResponse } from '../../../rest/authenticate.middleware.js';
 import { Authentication } from '../../../rest/authentication.js';
 import { AvatarStorage } from '../../../rest/avatar-storage.js';
 import { Controller } from '../../../rest/controller.js';
@@ -26,16 +28,17 @@ export class UserController extends Controller {
     @inject(UploadAvatarMiddleware) uploadAvatar: UploadAvatarMiddleware,
   ) {
     super('/users');
+    const authenticated = new AuthenticateMiddleware(auth);
     this.addRoute({
       path: '/register', method: 'post', handler: this.create,
-      middleware: [uploadAvatar, new ValidateBodyMiddleware(RegisterUserRequestDto)],
+      middleware: [new AuthenticateMiddleware(auth, 'anonymous'), uploadAvatar, new ValidateBodyMiddleware(RegisterUserRequestDto)],
     });
     this.addRoute({ path: '/login', method: 'post', handler: this.login, middleware: [new ValidateBodyMiddleware(LoginUserDto)] });
-    this.addRoute({ path: '/login', method: 'get', handler: this.show });
-    this.addRoute({ path: '/logout', method: 'post', handler: this.logout });
+    this.addRoute({ path: '/login', method: 'get', handler: this.show, middleware: [authenticated] });
+    this.addRoute({ path: '/logout', method: 'post', handler: this.logout, middleware: [authenticated] });
     this.addRoute({
       path: '/me/avatar', method: 'put', handler: this.updateAvatar,
-      middleware: [uploadAvatar, new ValidateBodyMiddleware(AvatarRequestDto, { allowEmpty: true })],
+      middleware: [authenticated, uploadAvatar, new ValidateBodyMiddleware(AvatarRequestDto, { allowEmpty: true })],
     });
   }
 
@@ -63,31 +66,27 @@ export class UserController extends Controller {
     this.ok(response, plainToInstance(LoginResponse, { user, token }, RESPONSE_OPTIONS));
   }
 
-  private async show(request: Request, response: Response): Promise<void> {
-    const userId = await this.auth.userId(request.get('authorization'));
-    const user = await this.users.findById(userId);
+  private async show(_request: Request, response: SessionResponse): Promise<void> {
+    const user = await this.users.findById(requireSession(response).userId);
     if (!user) {
       throw unauthorized();
     }
     this.ok(response, plainToInstance(UserResponse, user.toObject(), RESPONSE_OPTIONS));
   }
 
-  private async logout(request: Request, response: Response): Promise<void> {
-    const session = await this.auth.identify(request.get('authorization'));
-    if (session) {
-      await this.auth.revoke(session);
-    }
+  private async logout(_request: Request, response: SessionResponse): Promise<void> {
+    await this.auth.revoke(requireSession(response));
     this.noContent(response);
   }
 
-  private async updateAvatar(request: Request, response: Response): Promise<void> {
+  private async updateAvatar(request: Request, response: SessionResponse): Promise<void> {
+    const { userId } = requireSession(response);
     const avatarPath = await this.avatars.store(request.file);
     if (!avatarPath) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Передайте файл аватара.');
     }
 
-    const updated = await this.auth.userId(request.get('authorization'))
-      .then((userId) => this.users.updateAvatar(userId, { avatarPath }))
+    const updated = await this.users.updateAvatar(userId, { avatarPath })
       .catch(async (error: unknown) => {
         await this.avatars.remove(avatarPath);
         throw error;

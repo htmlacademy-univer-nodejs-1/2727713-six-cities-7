@@ -23,6 +23,21 @@ Content-Type: application/json
   "password": "{{password}}"
 }
 
+### Получить текущий профиль
+GET {{baseUrl}}/users/login
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Получить предложения с отметками текущего пользователя
+GET {{baseUrl}}/offers
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Получить предложения от имени гостя
+GET {{baseUrl}}/offers
+
+### Получить избранные предложения
+GET {{baseUrl}}/favorites
+Authorization: Bearer {{login.response.body.$.token}}
+
 ### Загрузить или заменить аватар
 # @name avatar
 PUT {{baseUrl}}/users/me/avatar
@@ -38,3 +53,11 @@ Content-Type: image/png
 
 ### Скачать сохранённый аватар
 GET {{baseUrl}}{{avatar.response.body.$.avatarPath}}
+
+### Завершить текущий сеанс
+POST {{baseUrl}}/users/logout
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Проверить, что завершённый сеанс возвращает 401
+GET {{baseUrl}}/users/login
+Authorization: Bearer {{login.response.body.$.token}}

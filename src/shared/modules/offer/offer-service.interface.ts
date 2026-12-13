@@ -10,6 +10,8 @@ export type OfferListOptions = {
   userId?: string;
 };
 
+export type OfferMutationResult<T> = T | 'forbidden' | null;
+
 export interface OfferServiceInterface extends DocumentExists {
   find(options?: OfferListOptions): Promise<OfferResult[]>;
   findById(id: string, userId?: string): Promise<OfferResult | null>;
@@ -17,6 +19,6 @@ export interface OfferServiceInterface extends DocumentExists {
   findPremium(city: City, userId?: string): Promise<OfferResult[]>;
   findByIds(ids: Types.ObjectId[], userId: string): Promise<OfferResult[]>;
   create(dto: CreateOfferDto): Promise<OfferResult>;
-  updateById(id: string, dto: UpdateOfferDto, userId?: string): Promise<OfferDetails | null>;
-  deleteById(id: string): Promise<boolean>;
+  updateById(id: string, dto: UpdateOfferDto, userId: string): Promise<OfferMutationResult<OfferDetails>>;
+  deleteById(id: string, userId: string): Promise<OfferMutationResult<true>>;
 }
