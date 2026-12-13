@@ -1,4 +1,5 @@
 import { Expose, Transform, Type } from 'class-transformer';
+import { toStaticImageUrl } from '../../static-images.js';
 import type { City, Good, OfferType } from '../../types/index.js';
 import { PublicUserResponse } from '../user/user.response.js';
 import { OfferLocation } from './offer.request.js';
@@ -18,6 +19,7 @@ export class OfferSummaryResponse {
   public city!: City;
 
   @Expose()
+  @Transform(({ value }) => toStaticImageUrl(value), { toClassOnly: true })
   public previewImage!: string;
 
   @Expose()
@@ -44,6 +46,7 @@ export class OfferDetailsResponse extends OfferSummaryResponse {
   public description!: string;
 
   @Expose()
+  @Transform(({ value }: { value: string[] }) => value.map(toStaticImageUrl), { toClassOnly: true })
   public images!: string[];
 
   @Expose()

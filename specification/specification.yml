@@ -570,7 +570,7 @@ components:
           format: uri-reference
           minLength: 1
           description: Ссылка на изображение для карточки
-          example: /images/apartment-01.jpg
+          example: /img/apartment-01.jpg
         images:
           type: array
           minItems: 6
@@ -580,7 +580,7 @@ components:
             type: string
             format: uri-reference
             minLength: 1
-          example: [/images/apartment-01.jpg, /images/apartment-02.jpg, /images/apartment-03.jpg, /images/studio-01.jpg, /images/room.jpg, /images/studio-photos.jpg]
+          example: [/img/apartment-01.jpg, /img/apartment-02.jpg, /img/apartment-03.jpg, /img/studio-01.jpg, /img/room.jpg, /img/studio-photos.jpg]
         isPremium:
           type: boolean
         rating:
@@ -775,7 +775,7 @@ components:
           type: string
           format: uri-reference
           description: Ссылка на загруженный аватар или на аватар по умолчанию
-          example: /images/avatar-default.png
+          example: /img/avatar.svg
         type:
           $ref: '#/components/schemas/UserType'
 

@@ -1,4 +1,5 @@
 import { Expose, Transform, Type } from 'class-transformer';
+import { toStaticImageUrl } from '../../static-images.js';
 import type { UserType } from '../../types/index.js';
 import { DEFAULT_AVATAR_PATH } from './user.model.js';
 
@@ -11,7 +12,7 @@ export class PublicUserResponse {
   public name!: string;
 
   @Expose()
-  @Transform(({ value }) => value || DEFAULT_AVATAR_PATH, { toClassOnly: true })
+  @Transform(({ value }) => toStaticImageUrl(value || DEFAULT_AVATAR_PATH), { toClassOnly: true })
   public avatarPath!: string;
 
   @Expose()
